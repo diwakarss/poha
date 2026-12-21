@@ -124,13 +124,15 @@ bun run --cwd apps/web test
 bun run --cwd packages/worker deploy
 ```
 
-For a fork, create and bind your own Worker KV namespaces in
-`packages/worker/wrangler.toml` and set `PUBLIC_APP_URL`/`ALLOWED_ORIGINS`. Set
+`packages/worker/wrangler.toml` holds the live poha.ink reference deployment, which
+the Deploy Worker workflow uses on every push to master. For a fork, copy
+`packages/worker/wrangler.selfhost.example.toml` to `wrangler.selfhost.toml`, bind your
+own Worker KV namespaces there, set `PUBLIC_APP_URL`/`ALLOWED_ORIGINS`, and deploy with
+`bunx wrangler deploy --config wrangler.selfhost.toml`. Set
 `POHA_API_BASE` when building the extension so its API endpoint and host permission
 match your deployment. The web app's production endpoints are in
 `apps/web/.env.production`. The landing page and blog upload to your PAGES KV
-namespace; set `PAGES_KV_NAMESPACE_ID` when running either deploy script. No Cloudflare
-account or namespace IDs from the reference deployment are included. The deploy
+namespace; set `PAGES_KV_NAMESPACE_ID` when running either deploy script. The deploy
 workflows from the original private app repository are intentionally not included.
 
 ## Docs

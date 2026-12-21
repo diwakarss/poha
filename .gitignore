@@ -8,3 +8,4 @@ dist/
 **/.output/
 **/.wxt/
 **/_site/
+packages/worker/wrangler.selfhost.toml

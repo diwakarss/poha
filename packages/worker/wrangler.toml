@@ -2,23 +2,24 @@ name = "poha-worker"
 main = "src/index.ts"
 compatibility_date = "2025-04-01"
 
-# Optional self-host configuration:
-# [vars]
-# PUBLIC_APP_URL = "https://poha.example"
-# ALLOWED_ORIGINS = "https://poha.example,https://app.poha.example"
+account_id = "b3cca244b478c41574e09cb0adef1a60"
 
-# Create your own KV namespaces and bind them here before deploying:
-# [[kv_namespaces]]
-# binding = "ATTESTATIONS"
-# id = "<your-attestations-namespace-id>"
-#
-# [[kv_namespaces]]
-# binding = "CALIBRATION"
-# id = "<your-calibration-namespace-id>"
-#
-# [[kv_namespaces]]
-# binding = "PAGES"
-# id = "<your-pages-namespace-id>"
+# Live poha.ink reference deployment. The Deploy Worker workflow uses these
+# bindings on every push to master, so keep them. To run your own copy, use
+# wrangler.selfhost.example.toml instead (see README "Deploy").
+
+[[kv_namespaces]]
+binding = "ATTESTATIONS"
+id = "108924792498428f8100a58f4a59e16d"
+preview_id = "6dccdd9dc3984b8993dd1b630cb2230b"
+
+[[kv_namespaces]]
+binding = "CALIBRATION"
+id = "eb5e0bdca3314322932d115a8cd0dee4"
+
+[[kv_namespaces]]
+binding = "PAGES"
+id = "0e993ef71712451c8ab53cb2c8a042a1"
 
 [durable_objects]
 bindings = [
