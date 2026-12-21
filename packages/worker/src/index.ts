@@ -31,7 +31,7 @@ export default {
     // CORS preflight
     if (request.method === "OPTIONS") {
       return new Response(null, {
-        headers: corsHeaders(request),
+        headers: corsHeaders(request, env),
       });
     }
 
@@ -68,7 +68,9 @@ async function servePage(
   env: Env,
   route: { key: string; type: string; cache: string },
 ): Promise<Response> {
-  const value = await env.PAGES.get(route.key, route.type.startsWith("image/") ? "arrayBuffer" : "text");
+  const value = route.type.startsWith("image/")
+    ? await env.PAGES.get(route.key, "arrayBuffer")
+    : await env.PAGES.get(route.key, "text");
   if (!value) {
     return new Response("Page not deployed yet.", { status: 404 });
   }
@@ -88,7 +90,7 @@ async function handleAttest(request: Request, env: Env, ctx: ExecutionContext): 
     if (body === null || typeof body !== "object" || Array.isArray(body)) {
       return Response.json({ error: "body must be a JSON object" }, {
         status: 400,
-        headers: corsHeaders(request),
+        headers: corsHeaders(request, env),
       });
     }
     const { calibration_signals, ...rest } = body as any;
@@ -99,7 +101,7 @@ async function handleAttest(request: Request, env: Env, ctx: ExecutionContext): 
   } catch {
     return Response.json({ error: "invalid JSON body" }, {
       status: 400,
-      headers: corsHeaders(request),
+      headers: corsHeaders(request, env),
     });
   }
 
@@ -109,22 +111,23 @@ async function handleAttest(request: Request, env: Env, ctx: ExecutionContext): 
   } catch {
     return Response.json({ error: "invalid attestation structure" }, {
       status: 400,
-      headers: corsHeaders(request),
+      headers: corsHeaders(request, env),
     });
   }
   if (!validation.valid) {
     return Response.json({ error: validation.error }, {
       status: 400,
-      headers: corsHeaders(request),
+      headers: corsHeaders(request, env),
     });
   }
 
-  const rateCheck = await checkAndIncrementRateLimit(env, att.signer_pubkey);
+  const rateLimitKey = att.poha_version === "0.1" ? att.signer_pubkey : att.signer_keys.ed25519;
+  const rateCheck = await checkAndIncrementRateLimit(env, rateLimitKey);
   if (!rateCheck.allowed) {
     return Response.json({ error: "rate limit exceeded (100/day per key)" }, {
       status: 429,
       headers: {
-        ...corsHeaders(request),
+        ...corsHeaders(request, env),
         "Retry-After": "86400",
       },
     });
@@ -142,7 +145,7 @@ async function handleAttest(request: Request, env: Env, ctx: ExecutionContext): 
   if (!shortId) {
     return Response.json({ error: "failed to generate unique ID, please retry" }, {
       status: 500,
-      headers: corsHeaders(request),
+      headers: corsHeaders(request, env),
     });
   }
 
@@ -168,7 +171,7 @@ async function handleAttest(request: Request, env: Env, ctx: ExecutionContext): 
     remaining_today: rateCheck.remaining,
   }, {
     status: 201,
-    headers: corsHeaders(request),
+    headers: corsHeaders(request, env),
   });
 }
 
@@ -185,7 +188,7 @@ async function handleVerify(id: string, env: Env, request: Request, ctx: Executi
   ctx.waitUntil(trackReferrer(env, id, request));
 
   const stored: StoredAttestation = JSON.parse(data);
-  return new Response(renderVerifyPage(stored), {
+  return new Response(renderVerifyPage(stored, env.PUBLIC_APP_URL), {
     headers: {
       "Content-Type": "text/html;charset=utf-8",
       "Cache-Control": "public, max-age=3600",
@@ -198,14 +201,14 @@ async function handleApi(id: string, env: Env, request: Request): Promise<Respon
   if (!data) {
     return Response.json({ error: "not found" }, {
       status: 404,
-      headers: corsHeaders(request),
+      headers: corsHeaders(request, env),
     });
   }
 
   const stored: StoredAttestation = JSON.parse(data);
   return Response.json(stored, {
     headers: {
-      ...corsHeaders(request),
+      ...corsHeaders(request, env),
       "Cache-Control": "public, max-age=3600",
     },
   });
@@ -252,9 +255,14 @@ const ALLOWED_ORIGINS = [
   "http://localhost:5173",
 ];
 
-function corsHeaders(request?: Request): Record<string, string> {
+function corsHeaders(request?: Request, env?: Env): Record<string, string> {
   const origin = request?.headers.get("Origin") ?? "";
-  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  const configuredOrigins = env?.ALLOWED_ORIGINS
+    ?.split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const allowedOrigins = configuredOrigins?.length ? configuredOrigins : ALLOWED_ORIGINS;
+  const allowedOrigin = allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
   return {
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",

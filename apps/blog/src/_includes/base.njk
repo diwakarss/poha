@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} — PoHA Blog</title>
+  <meta name="description" content="{{ description }}">
+  <meta property="og:title" content="{{ title }} — PoHA Blog">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://poha.ink{{ page.url | url }}">
+  {% if og_image %}
+  <meta property="og:image" content="{{ og_image }}">
+  {% else %}
+  <meta property="og:image" content="https://poha.ink/og-image.png">
+  {% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title }} — PoHA Blog">
+  <meta name="twitter:description" content="{{ description }}">
+  {% if og_image %}
+  <meta name="twitter:image" content="{{ og_image }}">
+  {% else %}
+  <meta name="twitter:image" content="https://poha.ink/og-image.png">
+  {% endif %}
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="canonical" href="https://poha.ink{{ page.url | url }}">
+  <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="PoHA Blog">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #f8f9fa;
+      --text: #2b3437;
+      --text-muted: #586064;
+      --primary: #4e6073;
+      --surface: #ffffff;
+      --border: #e0e4e7;
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+    .container { max-width: 680px; margin: 0 auto; padding: 0 24px; }
+    header { padding: 24px 0; border-bottom: 1px solid var(--border); margin-bottom: 48px; }
+    header a { color: var(--primary); text-decoration: none; font-weight: 600; font-size: 14px; }
+    header nav { display: flex; align-items: center; gap: 24px; }
+    .brand { font-weight: 700; font-size: 18px; color: var(--text); }
+    article { padding-bottom: 64px; }
+    article h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 12px; }
+    .meta { font-size: 14px; color: var(--text-muted); margin-bottom: 32px; }
+    .content { font-size: 17px; line-height: 1.8; color: var(--text); }
+    .content h2 { font-size: 24px; font-weight: 700; margin: 36px 0 12px; }
+    .content h3 { font-size: 20px; font-weight: 600; margin: 28px 0 8px; }
+    .content p { margin-bottom: 16px; }
+    .content a { color: var(--primary); }
+    .content code { background: #f1f4f6; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    .content pre { background: #1a1e20; color: #c3c8cb; padding: 20px; border-radius: 8px; overflow-x: auto; margin: 20px 0; }
+    .content pre code { background: none; padding: 0; color: inherit; }
+    .content img { max-width: 100%; border-radius: 8px; margin: 20px 0; }
+    .content blockquote { border-left: 3px solid var(--primary); padding-left: 16px; color: var(--text-muted); margin: 20px 0; }
+    .content ul, .content ol { margin: 16px 0; padding-left: 24px; }
+    .content li { margin-bottom: 8px; }
+    .post-list { list-style: none; padding: 0; }
+    .post-list li { padding: 24px 0; border-bottom: 1px solid var(--border); }
+    .post-list li:last-child { border-bottom: none; }
+    .post-list a { text-decoration: none; color: var(--text); }
+    .post-list h2 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+    .post-list p { font-size: 15px; color: var(--text-muted); line-height: 1.5; }
+    .post-list .date { font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+    footer { padding: 32px 0; border-top: 1px solid var(--border); margin-top: 48px; text-align: center; font-size: 14px; color: var(--text-muted); }
+    footer a { color: var(--text-muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+    @media (max-width: 640px) {
+      .container { padding: 0 20px; }
+      article h1 { font-size: 26px; }
+      .content { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <nav>
+        <a class="brand" href="/blog/">PoHA Blog</a>
+        <a href="/">Home</a>
+        <a href="https://github.com/diwakarss/poha">GitHub</a>
+      </nav>
+    </header>
+    {{ content | safe }}
+    <footer>
+      <a href="/">PoHA</a> &middot; Proof of Human Attention &middot; <a href="/blog/feed.xml">RSS</a>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+---
+permalink: feed.xml
+eleventyExcludeFromCollections: true
+---
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>PoHA Blog</title>
+  <subtitle>Updates from the PoHA project</subtitle>
+  <link href="https://poha.ink/blog/feed.xml" rel="self"/>
+  <link href="https://poha.ink/blog/"/>
+  <id>https://poha.ink/blog/</id>
+  {%- for post in collections.posts | reverse %}
+  <entry>
+    <title>{{ post.data.title }}</title>
+    <link href="https://poha.ink{{ post.url | url }}"/>
+    <updated>{{ post.date.toISOString() }}</updated>
+    <id>https://poha.ink{{ post.url | url }}</id>
+    <summary>{{ post.data.description }}</summary>
+  </entry>
+  {%- endfor %}
+</feed>

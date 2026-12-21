@@ -1,0 +1,31 @@
+# Self-hosting template. Copy to wrangler.selfhost.toml, fill in your own values,
+# then deploy with: bunx wrangler deploy --config wrangler.selfhost.toml
+name = "poha-worker"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+# account_id = "<your-cloudflare-account-id>"
+
+[vars]
+PUBLIC_APP_URL = "https://poha.example"
+ALLOWED_ORIGINS = "https://poha.example,https://app.poha.example"
+
+[[kv_namespaces]]
+binding = "ATTESTATIONS"
+id = "<your-attestations-namespace-id>"
+
+[[kv_namespaces]]
+binding = "CALIBRATION"
+id = "<your-calibration-namespace-id>"
+
+[[kv_namespaces]]
+binding = "PAGES"
+id = "<your-pages-namespace-id>"
+
+[durable_objects]
+bindings = [
+  { name = "RATE_LIMITER", class_name = "RateLimiterDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimiterDO"]

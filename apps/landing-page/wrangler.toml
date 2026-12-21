@@ -1,0 +1,2 @@
+# Used only for KV uploads — no worker deployed from this package
+name = "poha-landing-page"

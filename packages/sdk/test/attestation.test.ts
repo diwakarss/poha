@@ -105,6 +105,51 @@ describe("buildAttestation", () => {
     expect(keys).toEqual([...keys].sort());
   });
 
+  test("builds v0.2 with both signatures over the same canonical payload", async () => {
+    let edBytes: Uint8Array | undefined;
+    let pqBytes: Uint8Array | undefined;
+    const edSigner: Signer = async (bytes) => {
+      edBytes = bytes;
+      return new Uint8Array(64);
+    };
+    const pqSigner: Signer = async (bytes) => {
+      pqBytes = bytes;
+      return new Uint8Array(64);
+    };
+    const att = await buildAttestation({
+      messageText: "hybrid signature",
+      effortScore: 0.5,
+      effortBand: "moderate",
+      compositionDurationMs: 1000,
+      inputMethod: "web_keyboard",
+      finalTextLength: 16,
+      signerPubkey: "ed25519:abc123",
+      signer: edSigner,
+      mlDsa87Pubkey: "pq-public-key",
+      mlDsa87Signer: pqSigner,
+    });
+
+    expect(att.poha_version).toBe("0.2");
+    expect(att).toHaveProperty("signer_keys");
+    expect(att).toHaveProperty("signatures");
+    expect(edBytes).toEqual(pqBytes);
+    expect(JSON.parse(new TextDecoder().decode(edBytes!))).not.toHaveProperty("signatures");
+  });
+
+  test("rejects incomplete hybrid signer configuration", async () => {
+    await expect(buildAttestation({
+      messageText: "test",
+      effortScore: 0.5,
+      effortBand: "moderate",
+      compositionDurationMs: 1000,
+      inputMethod: "web_keyboard",
+      finalTextLength: 4,
+      signerPubkey: "ed25519:key",
+      signer: mockSigner,
+      mlDsa87Pubkey: "pq-public-key",
+    })).rejects.toThrow("must be provided together");
+  });
+
   test("timestamp_hour is always rounded to UTC hour (no :30/:45 minutes)", async () => {
     const att = await buildAttestation({
       messageText: "timezone test",

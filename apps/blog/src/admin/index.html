@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PoHA Blog — Editor</title>
+  <script>window.CMS_MANUAL_INIT = true;</script>
+</head>
+<body>
+  <script src="https://unpkg.com/decap-cms@^3.0/dist/decap-cms.js"></script>
+  <script>
+    CMS.init({
+      config: {
+        backend: {
+          name: "github",
+          repo: "diwakarss/poha-apps",
+          branch: "master",
+          base_url: "https://poha.ink",
+          auth_endpoint: "oauth/auth",
+        },
+        media_folder: "blog/src/images",
+        public_folder: "/blog/images",
+        load_config_file: false,
+        collections: [
+          {
+            name: "posts",
+            label: "Blog Posts",
+            folder: "blog/src/posts",
+            create: true,
+            slug: "{{slug}}",
+            fields: [
+              { label: "Title", name: "title", widget: "string" },
+              { label: "Description", name: "description", widget: "text" },
+              { label: "Date", name: "date", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false },
+              { label: "OG Image", name: "og_image", widget: "image", required: false },
+              { label: "Body", name: "body", widget: "markdown" },
+            ],
+          },
+        ],
+      },
+    });
+  </script>
+</body>
+</html>

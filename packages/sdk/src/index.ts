@@ -8,6 +8,9 @@ export type {
   ScoreResult,
   Signer,
   Attestation,
+  AttestationBase,
+  AttestationV1,
+  AttestationV2,
   TextLengthBucket,
   CalibrationSignals,
 } from "./types.js";
@@ -43,9 +46,11 @@ export { normalizeContent, contentHash } from "./content.js";
 
 // Canonical JSON
 export { canonicalJSON, toUTF8Bytes, bytesToHex } from "./canonical.js";
+export { bytesToBase64Url, base64UrlToBytes } from "./encoding.js";
 
 // Attestation
 export { buildAttestation } from "./attestation.js";
+export { ML_DSA_87_CONTEXT } from "./attestation.js";
 export type { AttestationParams, InputMethod } from "./attestation.js";
 
 // Session

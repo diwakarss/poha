@@ -116,6 +116,31 @@ describe("worker handler", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://poha.ink");
   });
 
+  test("CORS uses the configured origins for self-hosting", async () => {
+    const selfHostedEnv: Env = {
+      ...env,
+      ALLOWED_ORIGINS: "https://verify.example, https://editor.example",
+    };
+    const res = await worker.fetch(
+      makeRequest("/attest", { method: "OPTIONS", origin: "https://editor.example" }),
+      selfHostedEnv, mockCtx
+    );
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://editor.example");
+  });
+
+  test("self-hosted API 404 responses use configured CORS origins", async () => {
+    const selfHostedEnv: Env = {
+      ...env,
+      ALLOWED_ORIGINS: "https://editor.example",
+    };
+    const res = await worker.fetch(
+      makeRequest("/api/zzzzz", { origin: "https://editor.example" }),
+      selfHostedEnv, mockCtx
+    );
+    expect(res.status).toBe(404);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://editor.example");
+  });
+
   // --- POST /attest ---
 
   test("POST /attest with invalid JSON returns 400", async () => {

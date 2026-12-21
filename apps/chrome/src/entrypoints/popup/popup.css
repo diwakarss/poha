@@ -1,0 +1,152 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  width: 320px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  color: #1a1a1a;
+  background: #fff;
+}
+
+.popup {
+  padding: 16px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.logo {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.toggle {
+  padding: 4px 12px;
+  border: none;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.toggle.on {
+  background: #22c55e;
+  color: white;
+}
+
+.toggle.off {
+  background: #e5e7eb;
+  color: #6b7280;
+}
+
+.score-section {
+  margin-bottom: 16px;
+}
+
+.bar-track {
+  width: 100%;
+  height: 8px;
+  background: #f3f4f6;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.score-label {
+  font-size: 13px;
+}
+
+.muted {
+  color: #9ca3af;
+}
+
+.history-section {
+  margin-bottom: 16px;
+}
+
+.history-section h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin-bottom: 8px;
+  letter-spacing: 0.05em;
+}
+
+.badge-item {
+  padding: 6px 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.badge-item:last-child {
+  border-bottom: none;
+}
+
+.badge-text {
+  font-size: 13px;
+  color: #374151;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge-meta {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-top: 2px;
+}
+
+.calibration-section {
+  padding: 12px 0;
+  border-top: 1px solid #f3f4f6;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.checkbox-label input {
+  margin: 0;
+}
+
+.hint {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 4px;
+  margin-left: 22px;
+}
+
+.footer {
+  margin-top: 12px;
+  text-align: center;
+  padding-top: 12px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.footer a {
+  color: #6b7280;
+  text-decoration: none;
+  font-size: 12px;
+}
+
+.footer a:hover {
+  color: #374151;
+}

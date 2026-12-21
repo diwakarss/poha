@@ -8,6 +8,10 @@ export interface Env {
   CALIBRATION: KVNamespace;
   PAGES: KVNamespace;
   RATE_LIMITER: DurableObjectNamespace;
+  /** Comma-separated origins allowed to submit or read attestations. */
+  ALLOWED_ORIGINS?: string;
+  /** Public URL for the verification frontend and badge calls-to-action. */
+  PUBLIC_APP_URL?: string;
 }
 
 /** Valid text length buckets for calibration */

@@ -1,10 +1,10 @@
 import * as ed from "@noble/ed25519";
-import { canonicalJSON } from "@poha/sdk";
+import { ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
+import { base64UrlToBytes, canonicalJSON, ML_DSA_87_CONTEXT } from "@poha/sdk";
 import type { Attestation } from "./types.js";
 
 const VALID_BANDS = ["none", "low", "moderate", "high"] as const;
 const VALID_INPUT_METHODS = ["web_keyboard", "accessibility_observed", "compose_in_app"] as const;
-const POHA_VERSION = "0.1";
 const MAX_TIMESTAMP_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 /** Band thresholds for consistency checking */
@@ -25,6 +25,12 @@ function hexToBytes(hex: string): Uint8Array | null {
   return bytes;
 }
 
+function hasExactKeys(value: unknown, expected: string[]): value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const actual = Object.keys(value).sort();
+  return actual.length === expected.length && actual.every((key, index) => key === expected[index]);
+}
+
 export interface ValidationResult {
   valid: boolean;
   error?: string;
@@ -35,23 +41,35 @@ export interface ValidationResult {
  */
 export async function validateAttestation(att: Attestation): Promise<ValidationResult> {
   // 1. Version check
-  if (att.poha_version !== POHA_VERSION) {
-    return { valid: false, error: `unsupported version: ${att.poha_version}` };
+  if (!att || typeof att !== "object" || (att.poha_version !== "0.1" && att.poha_version !== "0.2")) {
+    return { valid: false, error: "unsupported version" };
   }
 
   // 2. Required fields and type guards
-  if (!att.content_hash || !att.signer_pubkey || !att.signature || !att.timestamp_hour) {
+  if (!att.content_hash || !att.timestamp_hour) {
     return { valid: false, error: "missing required fields" };
   }
   if (
     typeof att.content_hash !== "string" ||
-    typeof att.signer_pubkey !== "string" ||
-    typeof att.signature !== "string" ||
     typeof att.timestamp_hour !== "string" ||
     typeof att.input_method !== "string" ||
     typeof att.effort_band !== "string"
   ) {
     return { valid: false, error: "fields must be strings" };
+  }
+  if (att.poha_version === "0.1") {
+    if (typeof att.signer_pubkey !== "string" || typeof att.signature !== "string") {
+      return { valid: false, error: "key and signature fields must be strings" };
+    }
+  } else {
+    if (!hasExactKeys(att.signer_keys, ["ed25519", "ml_dsa_87"]) ||
+        !hasExactKeys(att.signatures, ["ed25519", "ml_dsa_87"])) {
+      return { valid: false, error: "invalid v0.2 key or signature fields" };
+    }
+    if (Object.values(att.signer_keys).some((value) => typeof value !== "string") ||
+        Object.values(att.signatures).some((value) => typeof value !== "string")) {
+      return { valid: false, error: "key and signature fields must be strings" };
+    }
   }
 
   // 3. Content hash format
@@ -105,13 +123,18 @@ export async function validateAttestation(att: Attestation): Promise<ValidationR
     return { valid: false, error: "final_text_length must be 0 to 100000" };
   }
 
-  // 10. Signature verification
-  // Build the signing input: canonical JSON of attestation without the signature field
-  const { signature, ...unsigned } = att;
+  // 10. Verify the signatures for the declared format.
+  const pubkey = att.poha_version === "0.1" ? att.signer_pubkey : att.signer_keys?.ed25519;
+  const signature = att.poha_version === "0.1" ? att.signature : att.signatures?.ed25519;
+  if (typeof pubkey !== "string" || typeof signature !== "string") {
+    return { valid: false, error: "missing Ed25519 key or signature" };
+  }
+  const unsigned = att.poha_version === "0.1"
+    ? (({ signature: _signature, ...rest }) => rest)(att)
+    : (({ signatures: _signatures, ...rest }) => rest)(att);
   const signingInput = new TextEncoder().encode(canonicalJSON(unsigned as Record<string, unknown>));
 
-  // Parse pubkey: "ed25519:<hex>"
-  const pubkeyMatch = att.signer_pubkey.match(/^ed25519:([0-9a-f]+)$/);
+  const pubkeyMatch = pubkey.match(/^ed25519:([0-9a-f]+)$/);
   if (!pubkeyMatch) {
     return { valid: false, error: "invalid signer_pubkey format" };
   }
@@ -140,6 +163,28 @@ export async function validateAttestation(att: Attestation): Promise<ValidationR
     const valid = await ed.verifyAsync(sigBytes, signingInput, pubkeyBytes);
     if (!valid) {
       return { valid: false, error: "signature verification failed" };
+    }
+    if (att.poha_version === "0.2") {
+      const pqPubkeyMatch = att.signer_keys.ml_dsa_87.match(/^ml-dsa-87:([A-Za-z0-9_-]+)$/);
+      const pqSignatureMatch = att.signatures.ml_dsa_87.match(/^ml-dsa-87:([A-Za-z0-9_-]+)$/);
+      if (!pqPubkeyMatch || !pqSignatureMatch) {
+        return { valid: false, error: "invalid ML-DSA-87 key or signature format" };
+      }
+      const pqPubkey = base64UrlToBytes(pqPubkeyMatch[1]);
+      const pqSignature = base64UrlToBytes(pqSignatureMatch[1]);
+      if (
+        !pqPubkey ||
+        pqPubkey.length !== ml_dsa87.lengths.publicKey ||
+        !pqSignature ||
+        pqSignature.length !== ml_dsa87.lengths.signature
+      ) {
+        return { valid: false, error: "invalid ML-DSA-87 key or signature length" };
+      }
+      if (!ml_dsa87.verify(pqSignature, signingInput, pqPubkey, {
+        context: new TextEncoder().encode(ML_DSA_87_CONTEXT),
+      })) {
+        return { valid: false, error: "ML-DSA-87 signature verification failed" };
+      }
     }
   } catch {
     return { valid: false, error: "signature verification error" };

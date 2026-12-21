@@ -1,0 +1,18 @@
+---
+layout: base.njk
+title: Blog
+description: Updates, insights, and technical deep dives from the PoHA project.
+---
+<h1>Blog</h1>
+<p class="meta">Updates from the PoHA project</p>
+<ul class="post-list">
+{%- for post in collections.posts | reverse %}
+  <li>
+    <a href="{{ post.url | url }}">
+      <div class="date">{{ post.date | readableDate }}</div>
+      <h2>{{ post.data.title }}</h2>
+      <p>{{ post.data.description }}</p>
+    </a>
+  </li>
+{%- endfor %}
+</ul>

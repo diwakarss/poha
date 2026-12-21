@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { validateAttestation } from "../src/validate.js";
-import { buildAttestation, bytesToHex } from "@poha/sdk";
+import { buildAttestation, bytesToBase64Url, bytesToHex, ML_DSA_87_CONTEXT } from "@poha/sdk";
 import type { Attestation } from "../src/types.js";
 import * as ed from "@noble/ed25519";
+import { ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 
 /**
  * Cross-package integration test: SDK builds attestation → Worker validates it.
@@ -33,6 +34,29 @@ describe("SDK → Worker integration", () => {
     const result = await validateAttestation(attestation as unknown as Attestation);
     expect(result.valid).toBe(true);
     expect(result.error).toBeUndefined();
+  });
+
+  test("hybrid v0.2 attestation built by SDK passes worker validation", async () => {
+    const kp = await makeKeypair();
+    const pqKeys = ml_dsa87.keygen();
+    const attestation = await buildAttestation({
+      messageText: "Hybrid signatures bind this message hash.",
+      effortScore: 0.75,
+      effortBand: "high",
+      compositionDurationMs: 60000,
+      inputMethod: "web_keyboard",
+      finalTextLength: 42,
+      signerPubkey: `ed25519:${kp.publicKeyHex}`,
+      signer: async (bytes) => ed.signAsync(bytes, kp.privateKey),
+      mlDsa87Pubkey: bytesToBase64Url(pqKeys.publicKey),
+      mlDsa87Signer: async (bytes) => ml_dsa87.sign(bytes, pqKeys.secretKey, {
+        context: new TextEncoder().encode(ML_DSA_87_CONTEXT),
+      }),
+    });
+
+    expect(attestation.poha_version).toBe("0.2");
+    const result = await validateAttestation(attestation as unknown as Attestation);
+    expect(result.valid).toBe(true);
   });
 
   test("attestation with moderate effort passes validation", async () => {

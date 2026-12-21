@@ -1,0 +1,35 @@
+---
+layout: base.njk
+---
+<article>
+  <h1>{{ title }}</h1>
+  <p class="meta">{{ date | readableDate }}</p>
+  <div class="content">
+    {{ content | safe }}
+  </div>
+</article>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "{{ title }}",
+  "description": "{{ description }}",
+  "datePublished": "{{ date.toISOString() }}",
+  "url": "https://poha.ink{{ page.url | url }}",
+  "image": "{% if og_image %}{{ og_image }}{% else %}https://poha.ink/og-image.png{% endif %}",
+  "author": {
+    "@type": "Organization",
+    "name": "PoHA",
+    "url": "https://poha.ink"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "PoHA",
+    "url": "https://poha.ink",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://poha.ink/favicon.png"
+    }
+  }
+}
+</script>
