@@ -1,8 +1,10 @@
 node_modules/
 dist/
-bun.lock
 *.tsbuildinfo
 .env
 .env.local
 .dev.vars
 .wrangler/
+**/.output/
+**/.wxt/
+**/_site/

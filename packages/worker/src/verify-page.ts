@@ -1,14 +1,13 @@
 import type { StoredAttestation } from "./types.js";
 
-/** App URL for the CTA — override via env in production */
-const APP_URL = "https://poha.ink";
+const DEFAULT_APP_URL = "https://poha.ink";
 
 /**
  * Render the HTML verification page.
  * Hero: pen emoji. Explainer: no overclaims. Technical details: collapsed.
  * Timestamp: hour-rounded per spec. Input method: humanized.
  */
-export function renderVerifyPage(stored: StoredAttestation): string {
+export function renderVerifyPage(stored: StoredAttestation, appUrl = DEFAULT_APP_URL): string {
   const att = stored.attestation;
 
   // Hour-rounded timestamp per privacy spec
@@ -27,6 +26,9 @@ export function renderVerifyPage(stored: StoredAttestation): string {
   const bandLabel = att.effort_band.charAt(0).toUpperCase() + att.effort_band.slice(1);
   const durationStr = formatDuration(att.composition_duration_ms);
   const inputMethodStr = formatInputMethod(att.input_method);
+  const signerDetails = att.poha_version === "0.1"
+    ? escapeHtml(att.signer_pubkey)
+    : `Ed25519: ${escapeHtml(att.signer_keys.ed25519)}<br>ML-DSA-87: ${escapeHtml(att.signer_keys.ml_dsa_87)}`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -37,7 +39,7 @@ export function renderVerifyPage(stored: StoredAttestation): string {
   <meta name="description" content="This message was composed through direct keyboard interaction. Verified by PoHA.">
   <meta property="og:title" content="Typed by hand \u2013 PoHA ${escapeHtml(stored.short_id)}">
   <meta property="og:description" content="This message was composed through direct keyboard interaction. Verified by PoHA.">
-  <meta property="og:image" content="https://poha.ink/og-image.png">
+  <meta property="og:image" content="${escapeHtml(appUrl.replace(/\/$/, ""))}/og-image.png">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://api.fontshare.com; font-src https://cdn.fontshare.com; img-src 'none'; script-src 'unsafe-inline'">
@@ -256,12 +258,12 @@ export function renderVerifyPage(stored: StoredAttestation): string {
         <div class="hash-value">${escapeHtml(att.content_hash)}</div>
         <div class="hash-spacer"></div>
         <div class="hash-label">Signer</div>
-        <div class="hash-value">${escapeHtml(att.signer_pubkey)}</div>
+        <div class="hash-value">${signerDetails}</div>
       </div>
     </details>
 
     <div class="verify-cta">
-      <a href="${APP_URL}">\u270D\uFE0F Get your own badge</a>
+      <a href="${escapeHtml(appUrl)}">\u270D\uFE0F Get your own badge</a>
     </div>
 
     <div class="verify-footer">

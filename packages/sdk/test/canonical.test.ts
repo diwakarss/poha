@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { canonicalJSON, toUTF8Bytes, bytesToHex } from "../src/canonical.js";
+import { base64UrlToBytes, bytesToBase64Url } from "../src/encoding.js";
 
 describe("canonicalJSON", () => {
   test("sorts keys alphabetically", () => {
@@ -89,6 +90,20 @@ describe("toUTF8Bytes", () => {
 describe("bytesToHex", () => {
   test("encodes empty array", () => {
     expect(bytesToHex(new Uint8Array([]))).toBe("");
+  });
+
+  describe("base64url encoding", () => {
+    test("round-trips arbitrary bytes without padding", () => {
+      const bytes = new Uint8Array([0, 1, 15, 16, 255, 128, 64, 32]);
+      const encoded = bytesToBase64Url(bytes);
+      expect(encoded).not.toContain("=");
+      expect(base64UrlToBytes(encoded)).toEqual(bytes);
+    });
+
+    test("rejects invalid input", () => {
+      expect(base64UrlToBytes("bad+encoding")).toBeNull();
+      expect(base64UrlToBytes("x")).toBeNull();
+    });
   });
 
   test("encodes known bytes", () => {

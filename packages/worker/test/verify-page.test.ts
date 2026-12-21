@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderVerifyPage, render404Page } from "../src/verify-page.js";
+import type { AttestationV2 } from "@poha/sdk";
 import type { StoredAttestation } from "../src/types.js";
 
 describe("renderVerifyPage", () => {
@@ -90,14 +91,28 @@ describe("renderVerifyPage", () => {
     expect(html).toContain("poha.ink");
   });
 
+  test("uses a configured app URL for self-hosted verification", () => {
+    const html = renderVerifyPage(stored, "https://verify.example");
+    expect(html).toContain('content="https://verify.example/og-image.png"');
+    expect(html).toContain('href="https://verify.example"');
+  });
+
   test("escapes HTML in user-controlled fields", () => {
     const xssStored: StoredAttestation = {
       ...stored,
       short_id: '<script>alert(1)</script>',
       attestation: {
         ...stored.attestation,
-        signer_pubkey: 'ed25519:<img onerror=alert(1)>',
-      },
+        poha_version: "0.2",
+        signer_keys: {
+          ed25519: 'ed25519:<img onerror=alert(1)>',
+          ml_dsa_87: "ml-dsa-87:abc",
+        },
+        signatures: {
+          ed25519: "ed25519:abc",
+          ml_dsa_87: "ml-dsa-87:abc",
+        },
+      } as AttestationV2,
     };
     const html = renderVerifyPage(xssStored);
     // User-controlled XSS payloads must be escaped

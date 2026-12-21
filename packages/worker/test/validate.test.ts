@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { validateAttestation } from "../src/validate.js";
 import * as ed from "@noble/ed25519";
+import { ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
+import { bytesToBase64Url, canonicalJSON, ML_DSA_87_CONTEXT } from "@poha/sdk";
 
 /** Helper: build a valid attestation with real signature */
 async function makeSignedAttestation(overrides: Record<string, unknown> = {}) {
@@ -47,6 +49,42 @@ async function makeSignedAttestation(overrides: Record<string, unknown> = {}) {
   } as any;
 }
 
+async function makeHybridAttestation() {
+  const edPrivateKey = ed.utils.randomPrivateKey();
+  const edPublicKey = await ed.getPublicKeyAsync(edPrivateKey);
+  const pqKeys = ml_dsa87.keygen();
+  const now = new Date();
+  now.setUTCMinutes(0, 0, 0);
+  const unsigned = {
+    poha_version: "0.2",
+    content_hash: "sha256:" + "a".repeat(64),
+    effort_score: 0.82,
+    effort_band: "high",
+    composition_duration_ms: 45000,
+    input_method: "web_keyboard",
+    final_text_length: 100,
+    timestamp_hour: now.toISOString(),
+    signer_keys: {
+      ed25519: `ed25519:${Buffer.from(edPublicKey).toString("hex")}`,
+      ml_dsa_87: `ml-dsa-87:${bytesToBase64Url(pqKeys.publicKey)}`,
+    },
+  };
+  const signingInput = new TextEncoder().encode(canonicalJSON(unsigned));
+  const [edSignature, pqSignature] = await Promise.all([
+    ed.signAsync(signingInput, edPrivateKey),
+    Promise.resolve(ml_dsa87.sign(signingInput, pqKeys.secretKey, {
+      context: new TextEncoder().encode(ML_DSA_87_CONTEXT),
+    })),
+  ]);
+  return {
+    ...unsigned,
+    signatures: {
+      ed25519: `ed25519:${Buffer.from(edSignature).toString("hex")}`,
+      ml_dsa_87: `ml-dsa-87:${bytesToBase64Url(pqSignature)}`,
+    },
+  } as any;
+}
+
 describe("validateAttestation", () => {
   test("accepts a valid signed attestation", async () => {
     const att = await makeSignedAttestation();
@@ -56,10 +94,39 @@ describe("validateAttestation", () => {
   });
 
   test("rejects unsupported version", async () => {
-    const att = await makeSignedAttestation({ poha_version: "0.2" });
+    const att = await makeSignedAttestation({ poha_version: "0.3" });
     const result = await validateAttestation(att);
     expect(result.valid).toBe(false);
     expect(result.error).toContain("unsupported version");
+  });
+
+  test("accepts a valid hybrid Ed25519 and ML-DSA-87 signature", async () => {
+    const result = await validateAttestation(await makeHybridAttestation());
+    expect(result.valid).toBe(true);
+  });
+
+  test("rejects a hybrid attestation with an invalid post-quantum signature", async () => {
+    const att = await makeHybridAttestation();
+    att.signatures.ml_dsa_87 = "ml-dsa-87:AA";
+    const result = await validateAttestation(att);
+    expect(result.valid).toBe(false);
+    expect(result.error).toContain("ML-DSA-87");
+  });
+
+  test("rejects v0.2 when the post-quantum signature is missing", async () => {
+    const att = await makeHybridAttestation();
+    delete att.signatures.ml_dsa_87;
+    const result = await validateAttestation(att);
+    expect(result.valid).toBe(false);
+    expect(result.error).toContain("key or signature fields");
+  });
+
+  test("rejects unrecognized v0.2 signature algorithms", async () => {
+    const att = await makeHybridAttestation();
+    att.signatures.unknown = "anything";
+    const result = await validateAttestation(att);
+    expect(result.valid).toBe(false);
+    expect(result.error).toContain("invalid v0.2");
   });
 
   test("rejects invalid content_hash format", async () => {

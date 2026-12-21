@@ -88,14 +88,12 @@ export interface ScoreResult {
 }
 
 /**
- * Async signer interface. Platform layer injects the signing implementation.
- * Web: @noble/ed25519. Android: Kotlin bridge to Android Keystore.
+ * Async signer interface. Platform layers inject algorithm-specific signers.
+ * Browser clients currently produce hybrid Ed25519 and ML-DSA-87 signatures.
  */
 export type Signer = (bytes: Uint8Array) => Promise<Uint8Array>;
 
-/** Attestation JSON (before signature) */
-export interface Attestation {
-  poha_version: string;
+export interface AttestationBase {
   content_hash: string;
   effort_score: number;
   effort_band: EffortBand;
@@ -103,9 +101,29 @@ export interface Attestation {
   input_method: "web_keyboard" | "accessibility_observed" | "compose_in_app";
   final_text_length: number;
   timestamp_hour: string;
+}
+
+/** Original Ed25519-only attestation format. */
+export interface AttestationV1 extends AttestationBase {
+  poha_version: "0.1";
   signer_pubkey: string;
   signature: string;
 }
+
+/** Hybrid Ed25519 and ML-DSA-87 attestation format. */
+export interface AttestationV2 extends AttestationBase {
+  poha_version: "0.2";
+  signer_keys: {
+    ed25519: string;
+    ml_dsa_87: string;
+  };
+  signatures: {
+    ed25519: string;
+    ml_dsa_87: string;
+  };
+}
+
+export type Attestation = AttestationV1 | AttestationV2;
 
 /** Valid text length buckets for calibration */
 export type TextLengthBucket = "0-50" | "50-100" | "100-500" | "500+";

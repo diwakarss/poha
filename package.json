@@ -2,6 +2,7 @@
   "name": "poha",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ]
 }
